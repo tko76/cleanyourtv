@@ -27,6 +27,7 @@ TV_REGISTRY=(
     "tcl:10.44.0.98:examples/tcl-g03-google-tv"
     "sony75:10.44.0.87:themes/ruska"
     "chromecast-workshop:10.44.0.88:"
+    # Physical location names: sylvox-outdoor (.79) = drive-thru menu board; sylvox-indoor (.188) = front middle menu board.
     "sylvox-outdoor:192.168.12.79:themes/sylvox-outdoor"
     "sylvox-indoor:192.168.12.188:themes/sylvox-outdoor"
 )
