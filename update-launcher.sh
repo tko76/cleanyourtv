@@ -49,7 +49,7 @@ done
 #
 # Apps are skipped when already installed unless --update-apps is passed.
 APK_REGISTRY=(
-    "nuvio:com.nuvio.tv:github:NuvioMedia/NuvioTV:universal"
+    "nuvio:com.nuvio.tv:github:NuvioMedia/NuvioTV:armeabi-v7a"
     "smarttube:org.smarttube.stable:github:yuliskov/SmartTube:universal"
     "janky:com.player.janky:github:jankyapp/jankyapp"
     "downloader:com.esaba.downloader:file:apps/com.esaba.downloader_2.0.4-ForGoogleAndroidDevices-75_4arch_7dpi_24lang_7abbda810f2e94eef1c2c9f3acf3ed24_apkmirror.com.apkm"
