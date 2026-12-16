@@ -1,8 +1,8 @@
 # Chromecast with Google TV 4K, Workshop (device sabrina, product sabrina_prod_stable), Wi-Fi
 # Google TV 14 (SDK 34), build UTTC.250917.004 (14193937)
 #
-# Apply:   TV_HOST=10.44.0.88 tools/disable.sh debloat-chromecast-workshop.txt
-# Undo:    TV_HOST=10.44.0.88 tools/restore.sh debloat-chromecast-workshop.txt com.google.android.apps.tv.launcherx
+# Apply:   TV_HOST=10.44.0.88 tools/disable.sh tvs/chromecast-workshop/debloat.txt
+# Undo:    TV_HOST=10.44.0.88 tools/restore.sh tvs/chromecast-workshop/debloat.txt com.google.android.apps.tv.launcherx
 #
 # Full launcher takeover chosen (not debloat-keep-cast.txt): phone casting stops working once
 # setupwraith is disabled, because it holds the Cast receiver's device credentials

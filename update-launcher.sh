@@ -7,12 +7,12 @@
 # Usage (from ~/Projects/cleanyourtv):
 #   ./update-launcher.sh                  — all TVs, skip apps already installed
 #   ./update-launcher.sh --all            — same
-#   ./update-launcher.sh --sony           — Sony only
-#   ./update-launcher.sh --tcl            — TCL only
-#   ./update-launcher.sh --sony --tcl     — multiple TVs
+#   ./update-launcher.sh --sony-65        — one TV by folder name (see tvs/README.md)
+#   ./update-launcher.sh --sony-65 --tcl-55 — several
 #   ./update-launcher.sh --update-apps    — re-install apps even if already present
 #
-# Adding a TV:  add one line to TV_REGISTRY below.
+# Adding a TV:  create tvs/<slug>/tv.conf (see tvs/README.md).
+#   ./update-launcher.sh --location home   — every TV at that location
 # Adding an app: add one line to APK_REGISTRY below.
 #
 # Requirements: git, gh (GitHub CLI, logged in), adb, tools/venv set up.
@@ -20,17 +20,23 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 # ── TV registry ────────────────────────────────────────────────────────────────
-# Format:  "name:ip:theme_path"
-# theme_path relative to this repo; leave blank to skip theme push.
-TV_REGISTRY=(
-    "sony65:10.44.0.96:themes/ruska"
-    "tcl:10.44.0.98:examples/tcl-g03-google-tv"
-    "sony75:10.44.0.87:themes/ruska"
-    "chromecast-workshop:10.44.0.88:"
-    # Physical location names: sylvox-outdoor (.79) = drive-thru menu board; sylvox-indoor (.188) = front middle menu board.
-    "sylvox-outdoor:192.168.12.79:themes/sylvox-outdoor"
-    "sylvox-indoor:192.168.12.188:themes/sylvox-outdoor"
-)
+# Read from tvs/<slug>/tv.conf (NAME, SLUG, IP, LOCATION, THEME, DEBLOAT, ADDONS, WIFI).
+# TV_REGISTRY entries stay "slug:ip:theme" for the install code below.
+TV_REGISTRY=()
+declare -A TV_LOCATION
+declare -A DEBLOAT_MAP
+declare -A ADDON_MAP
+# Wi-Fi devices (WIFI=1) are deliberately left out of DEBLOAT_MAP: run their debloat by hand without FORCE so
+# tools/disable.sh can preserve the setup-owned Wi-Fi network instead of dropping ADB.
+for conf in tvs/*/tv.conf; do
+    [ -f "$conf" ] || continue
+    ( . "$conf" ) >/dev/null || { echo "bad $conf"; exit 1; }
+    eval "$(. "$conf"; printf 'c_slug=%q c_ip=%q c_loc=%q c_theme=%q c_debloat=%q c_addons=%q c_wifi=%q' "$SLUG" "$IP" "$LOCATION" "$THEME" "$DEBLOAT" "$ADDONS" "$WIFI")"
+    TV_REGISTRY+=("$c_slug:$c_ip:$c_theme")
+    TV_LOCATION["$c_slug"]="$c_loc"
+    ADDON_MAP["$c_slug"]="$c_addons"
+    [ "$c_wifi" = 0 ] && [ -n "$c_debloat" ] && DEBLOAT_MAP["$c_slug"]="$c_debloat"
+done
 
 # ── APK registry ───────────────────────────────────────────────────────────────
 # Format:  "name:package:source"
@@ -48,19 +54,6 @@ APK_REGISTRY=(
     "janky:com.player.janky:github:jankyapp/jankyapp"
     "downloader:com.esaba.downloader:file:apps/com.esaba.downloader_2.0.4-ForGoogleAndroidDevices-75_4arch_7dpi_24lang_7abbda810f2e94eef1c2c9f3acf3ed24_apkmirror.com.apkm"
 )
-# ── Debloat map ────────────────────────────────────────────────────────────────
-# TV name → debloat list (relative to repo root).
-# Run with --debloat to apply; safe to re-run (already-disabled packages skipped).
-# Sony/TCL entries are Ethernet, so FORCE_SETUPWRAITH=1 is safe for those targets.
-# Wi-Fi devices (Chromecast and Sylvox) are deliberately left out: run their debloat by hand without FORCE so
-# tools/disable.sh can preserve the setup-owned Wi-Fi network instead of dropping ADB.
-declare -A DEBLOAT_MAP
-declare -A ADDON_MAP
-DEBLOAT_MAP["sony65"]="debloat-sony-vh2-uc.txt"
-DEBLOAT_MAP["tcl"]="debloat-tcl-g03.txt"
-DEBLOAT_MAP["sony75"]="debloat-sony-vh2-uc.txt"
-ADDON_MAP["sylvox-outdoor"]="menu-display"
-ADDON_MAP["sylvox-indoor"]="menu-display"
 # ──────────────────────────────────────────────────────────────────────────────
 FORK=tko76/cleanyourtv
 BRANCH=main
@@ -70,6 +63,8 @@ RUN_DEBLOAT=0
 
 # Parse arguments.
 declare -A WANTED
+declare -A WANTED_LOC
+prev_arg=
 WANT_ALL=1
 for arg in "$@"; do
     if [ "$arg" = "--update-apps" ]; then
@@ -78,17 +73,23 @@ for arg in "$@"; do
         RUN_DEBLOAT=1
     elif [ "$arg" = "--all" ]; then
         WANT_ALL=1
+    elif [ "$arg" = "--location" ]; then
+        :
+    elif [ "${prev_arg:-}" = "--location" ]; then
+        WANTED_LOC["$arg"]=1
+        WANT_ALL=0
     else
         WANTED["${arg#--}"]=1
         WANT_ALL=0
     fi
+    prev_arg="$arg"
 done
 
 # Resolve target TVs.
 TARGETS=()
 for entry in "${TV_REGISTRY[@]}"; do
     name="${entry%%:*}"; rest="${entry#*:}"; ip="${rest%%:*}"; theme="${rest#*:}"
-    if [ "$WANT_ALL" -eq 1 ] || [ "${WANTED[$name]+set}" = set ]; then
+    if [ "$WANT_ALL" -eq 1 ] || [ "${WANTED[$name]+set}" = set ] || [ "${WANTED_LOC[${TV_LOCATION[$name]}]+set}" = set ]; then
         TARGETS+=("$name:$ip:$theme")
     fi
 done
@@ -111,8 +112,8 @@ git fetch origin
 
 echo "==> Updating main with upstream changes..."
 git checkout main
-# -Xours keeps our config/theme files on conflict with upstream.
-if ! GIT_EDITOR=true git merge origin/main -Xours --no-edit; then
+# Plain merge: conflicts stop here so upstream changes are never silently dropped.
+if ! GIT_EDITOR=true git merge origin/main --no-edit; then
     echo "ERROR: merge conflict -Xours could not auto-resolve."
     echo "  git status && git add <file> && git merge --continue"
     echo "  git merge --abort    — start over"

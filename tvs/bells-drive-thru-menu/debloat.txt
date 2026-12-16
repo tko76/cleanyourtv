@@ -2,8 +2,8 @@
 # Google TV 14 (SDK 34), build UKRE.260524.026 - same platform family as examples/philips-r8g-google-tv
 # and examples/thomson-43rt1055 (Realtek universal Google TV firmware line).
 #
-# Apply:   TV_HOST=10.44.0.244 tools/disable.sh debloat-sylvox-outdoor.txt
-# Undo:    TV_HOST=10.44.0.244 tools/restore.sh debloat-sylvox-outdoor.txt com.google.android.apps.tv.launcherx
+# Apply:   TV_HOST=10.44.0.244 tools/disable.sh tvs/bells-drive-thru-menu/debloat.txt
+# Undo:    TV_HOST=10.44.0.244 tools/restore.sh tvs/bells-drive-thru-menu/debloat.txt com.google.android.apps.tv.launcherx
 #
 # On Ethernet (eth0 up, wlan0 down/no-carrier): FORCE_SETUPWRAITH=1 is safe here, same as the Sony/TCL
 # units. Owner's choice: disable everything optional, including casting, Assistant, and all preloaded

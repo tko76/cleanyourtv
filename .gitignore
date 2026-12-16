@@ -21,3 +21,6 @@ bench-results/
 *.aab
 launcher/hs_err_pid*.log
 launcher/replay_pid*.log
+# per-TV dumps (serial numbers, android ids) and session shots stay local
+tvs/*/backup/
+tvs/*/shots/

@@ -1,6 +1,6 @@
 # TCL G03 Google TV (G03_4K_US_NF, Android 11, SDK 30) — combined debloat
-# Apply:  FORCE_SETUPWRAITH=1 TV_HOST=<ip> tools/disable.sh debloat-tcl-g03.txt
-# Undo:   TV_HOST=<ip> tools/restore.sh debloat-tcl-g03.txt com.google.android.apps.tv.launcherx
+# Apply:  FORCE_SETUPWRAITH=1 TV_HOST=<ip> tools/disable.sh tvs/tcl-55/debloat.txt
+# Undo:   TV_HOST=<ip> tools/restore.sh tvs/tcl-55/debloat.txt com.google.android.apps.tv.launcherx
 # TV is on Ethernet so FORCE_SETUPWRAITH=1 is safe (no Wi-Fi network to lose).
 
 # ---- Telemetry ----

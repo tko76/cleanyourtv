@@ -31,7 +31,7 @@ mkdir -p /tmp/launcher-apk
 gh run download --repo "$FORK_REPO" "$NEW_RUN_ID" --name launcher-release --dir /tmp/launcher-apk
 
 echo "==> Pushing to TV..."
-TV_HOST="$TV_HOST" .venv/bin/python tools/b64push.py /tmp/launcher-apk/app-release.apk /data/local/tmp/launcher.apk
+TV_HOST="${TV_HOST:-10.44.0.96}"
 
 echo "==> Installing..."
 adb -s "$TV_HOST:5555" shell pm install -r /data/local/tmp/launcher.apk
