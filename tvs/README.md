@@ -14,4 +14,6 @@ Wi-Fi names). All TVs have static IPs.
 | `bells-middle-menu/` | Bell's Middle Menu Board | 192.168.12.188 | work | Sylvox menu board (shares the drive-thru list) |
 
 Usage: `./update-launcher.sh --sony-65`, `--location home`, `--location work`, or no flag for all.
+Apps: each `tv.conf` has `APPS="..."`, the names from `APK_REGISTRY` in `update-launcher.sh` that TV gets. Home TVs get
+nuvio, smarttube, janky, downloader (TiviMate is installed by hand, no download source). Work TVs get none; edit per TV.
 Add a TV: create `tvs/<slug>/tv.conf` (copy one) and a `debloat.txt`.

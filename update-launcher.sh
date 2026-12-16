@@ -13,7 +13,8 @@
 #
 # Adding a TV:  create tvs/<slug>/tv.conf (see tvs/README.md).
 #   ./update-launcher.sh --location home   — every TV at that location
-# Adding an app: add one line to APK_REGISTRY below.
+# Adding an app: add one line to APK_REGISTRY below, then list its name in APPS= in the TV's tv.conf.
+#   Each TV installs only the apps named in its own APPS= (empty = none).
 #
 # Requirements: git, gh (GitHub CLI, logged in), adb, tools/venv set up.
 set -euo pipefail
@@ -26,15 +27,17 @@ TV_REGISTRY=()
 declare -A TV_LOCATION
 declare -A DEBLOAT_MAP
 declare -A ADDON_MAP
+declare -A APPS_MAP   # slug → space-separated APK_REGISTRY names to install on that TV
 # Wi-Fi devices (WIFI=1) are deliberately left out of DEBLOAT_MAP: run their debloat by hand without FORCE so
 # tools/disable.sh can preserve the setup-owned Wi-Fi network instead of dropping ADB.
 for conf in tvs/*/tv.conf; do
     [ -f "$conf" ] || continue
     ( . "$conf" ) >/dev/null || { echo "bad $conf"; exit 1; }
-    eval "$(. "$conf"; printf 'c_slug=%q c_ip=%q c_loc=%q c_theme=%q c_debloat=%q c_addons=%q c_wifi=%q' "$SLUG" "$IP" "$LOCATION" "$THEME" "$DEBLOAT" "$ADDONS" "$WIFI")"
+    eval "$(. "$conf"; printf 'c_slug=%q c_ip=%q c_loc=%q c_theme=%q c_debloat=%q c_addons=%q c_wifi=%q' "$SLUG" "$IP" "$LOCATION" "$THEME" "$DEBLOAT" "$ADDONS" "$WIFI")"; c_apps=$(. "$conf"; printf %s "${APPS:-}")
     TV_REGISTRY+=("$c_slug:$c_ip:$c_theme")
     TV_LOCATION["$c_slug"]="$c_loc"
     ADDON_MAP["$c_slug"]="$c_addons"
+    APPS_MAP["$c_slug"]="$c_apps"
     [ "$c_wifi" = 0 ] && [ -n "$c_debloat" ] && DEBLOAT_MAP["$c_slug"]="$c_debloat"
 done
 
@@ -308,6 +311,7 @@ install_tv() {
 
     # Apps
     for apk_name in "${!APK_PATHS[@]}"; do
+        case " ${APPS_MAP[$name]:-} " in *" $apk_name "*) ;; *) continue ;; esac
         local_apk="${APK_PATHS[$apk_name]}"
         pkg="${APK_PKGS[$apk_name]}"
 
