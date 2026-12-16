@@ -193,8 +193,12 @@ for entry in "${APK_REGISTRY[@]}"; do
             # Unbundle .apkm/.apks (APKMirror bundles are zips containing base.apk)
             case "$local_path" in
                 *.apkm|*.apks)
-                    echo "==> [app:$apk_name] Extracting base.apk from bundle..."
-                    unzip -p "$local_path" base.apk > "$dest"
+                    # A bundle is installed with install-multiple: base.apk alone has no native libraries
+                    # (the app dies with UnsatisfiedLinkError). The ABI/density splits are chosen per TV below.
+                    echo "==> [app:$apk_name] Unpacking bundle..."
+                    dest="$TMPDIR/apps/${apk_name}.d"
+                    mkdir -p "$dest"
+                    unzip -qo "$local_path" -d "$dest"
                     ;;
                 *)
                     cp "$local_path" "$dest"
@@ -322,6 +326,20 @@ install_tv() {
         fi
 
         echo "    [$name] Installing $apk_name ($pkg)..."
+        if [ -d "$local_apk" ]; then
+            abi=$(adb -s "$ip:5555" shell getprop ro.product.cpu.abilist | tr -d '\r' | cut -d, -f1 | tr - _)
+            dens=$(adb -s "$ip:5555" shell wm density | grep -o '[0-9]*$' | tail -1)
+            if   [ "$dens" -ge 560 ]; then bucket=xxxhdpi; elif [ "$dens" -ge 400 ]; then bucket=xxhdpi
+            elif [ "$dens" -ge 280 ]; then bucket=xhdpi;   elif [ "$dens" -ge 200 ]; then bucket=hdpi; else bucket=mdpi; fi
+            splits=("$local_apk/base.apk")
+            for part in "$abi" "$bucket" en; do
+                [ -f "$local_apk/split_config.$part.apk" ] && splits+=("$local_apk/split_config.$part.apk")
+            done
+            adb -s "$ip:5555" install-multiple -r "${splits[@]}" && \
+                echo "    [$name] $apk_name installed." || \
+                echo "    [$name] WARNING: $apk_name install failed."
+            continue
+        fi
         adb -s "$ip:5555" push "$local_apk" "/data/local/tmp/${apk_name}.apk"
         adb -s "$ip:5555" shell pm install -r "/data/local/tmp/${apk_name}.apk" && \
             echo "    [$name] $apk_name installed." || \
